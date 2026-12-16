@@ -1,3 +1,6 @@
 [submodule "benchmark/external-repos/cfl-idr"]
 	path = benchmark/external-repos/cfl-idr
 	url = https://github.com/RodionovMaxim05/cfl-idr
+[submodule "ucfs"]
+	path = ucfs
+	url = https://github.com/UsatovPavel/UCFS.git
