@@ -74,13 +74,13 @@ class RelationalIntersectionTest {
         }
     }
 
-    @Test fun wholeSourceSelectionPreservesRelationsAndIntermediateNodes() {
+    @Test fun sourceBatchingPreservesWholeRelationsAndDoesNotRemoveIntermediateNodes() {
         val input = Input(List(4) { tags(0, 1) }, listOf(
             Arc(0, "normal", 1, relation(0, 1)), Arc(1, "normal", 2, relation(1, 0)),
             Arc(3, "normal", 1, relation(1, 1))))
         val expected = mapOf((0 to 2) to setOf(0 to 0), (3 to 2) to setOf(1 to 0))
         assertEquals(expected, scalar(input, setOf(0, 3), setOf(2)))
-        for (batch in listOf(0)) assertEquals(expected,
+        for (batch in listOf(0, 1, 2)) assertEquals(expected,
             solve(input, setOf(0, 3), setOf(2), batch = batch))
     }
 }

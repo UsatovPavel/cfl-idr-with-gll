@@ -27,7 +27,7 @@ data class RelationalIntersectionPhaseStats(
  * The caller supplies the complete original alphabet; the input stays fixed throughout this call.
  * Alpha and beta can use different paths, but their original endpoints AND domain pairs must agree.
  * This is recognition only, without SPPF, mutual-refinement witnesses or specialized Dyck engines.
- * All selected sources share one parser per component; nonzero batching belongs to feature/gll-batching.
+ * A positive batch size bounds active original sources without removing intermediate vertices.
  * Optional component inputs must preserve the same original IDs/domains and each component relation;
  * independently filtered views are not intersected into one shared graph.
  */
@@ -55,31 +55,33 @@ fun <V> getRelationalIntersectionOverApproxWithInputs(
     onPhase: Consumer<RelationalIntersectionPhaseStats>? = null,
     componentInputs: Map<String, FiniteDomainInput<V>>,
 ): Map<Pair<V, V>, FiniteRelation> {
-    require(sourceBatchSize == 0) { "source batching is available only on feature/gll-batching; use sourceBatchSize=0 on dev" }
+    require(sourceBatchSize >= 0) { "sourceBatchSize must be nonnegative" }
     require(componentInputs.keys.all { it == "alpha" || it == "beta" }) { "unknown INT component input" }
     if (sources.isEmpty() || targets.isEmpty()) return emptyMap()
     val selected = sources.toList()
     val selectedTargets = targets.toSet()
     val calls = callIds.distinct()
     val fields = fieldIds.distinct()
+    val batchSize = if (sourceBatchSize == 0) selected.size else sourceBatchSize
 
     fun component(start: RsmState, phase: String,
                   retain: Map<Pair<V, V>, FiniteRelation>? = null): Map<Pair<V, V>, FiniteRelation> {
         val answers = HashMap<Pair<V, V>, FiniteRelation>()
-        val part = selected
-        val parser = Gll.gllWithRelations(start, componentInputs[phase] ?: input, part.toSet(), selectedTargets)
-        val ranges = parser.parse()
-        for ((pair, relation) in ranges) {
-            var value = if (retain == null) relation else {
-                val alpha = retain[pair] ?: continue
-                alpha.intersect(relation)
+        for ((index, part) in selected.chunked(batchSize).withIndex()) {
+            val parser = Gll.gllWithRelations(start, componentInputs[phase] ?: input, part.toSet(), selectedTargets)
+            val ranges = parser.parse()
+            for ((pair, relation) in ranges) {
+                var value = if (retain == null) relation else {
+                    val alpha = retain[pair] ?: continue
+                    alpha.intersect(relation)
+                }
+                // The scalar Path API omits equal product positions, not every same-original pair.
+                if (retain != null && pair.first == pair.second) value = value.withoutDiagonal()
+                if (!value.isEmpty) answers[pair] = (answers[pair] ?: FiniteRelation.EMPTY).union(value)
             }
-            // The scalar Path API omits equal product positions, not every same-original pair.
-            if (retain != null && pair.first == pair.second) value = value.withoutDiagonal()
-            if (!value.isEmpty) answers[pair] = (answers[pair] ?: FiniteRelation.EMPTY).union(value)
+            onPhase?.accept(RelationalIntersectionPhaseStats(phase, index + 1, part.size,
+                ranges.size, parser.stats, parser.boundaryStats))
         }
-        onPhase?.accept(RelationalIntersectionPhaseStats(phase, 1, part.size,
-            ranges.size, parser.stats, parser.boundaryStats))
         return answers
     }
 

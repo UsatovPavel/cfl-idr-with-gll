@@ -33,7 +33,7 @@ class TestComponentIntersection {
         assertTrue(failure.message.orEmpty().contains("reachability"))
     }
 
-    @Test fun wholeSourceSelectionPreservesIntAndRecordsTheActualComponentEngine() = component {
+    @Test fun eachSourceBatchPreservesSelectedIntAndRecordsTheActualComponentEngine() = component {
         val graph = InputGraph<Int, TerminalInputLabel>().apply {
             for ((a, t, b) in listOf(Triple(0,"op--1",1),Triple(1,"ob--2",2),
                 Triple(2,"cp--1",3),Triple(3,"cb--2",4),Triple(10,"normal",11))) {
@@ -45,7 +45,7 @@ class TestComponentIntersection {
         val captured = ByteArrayOutputStream()
         try {
             System.setErr(PrintStream(captured))
-            for (batch in listOf(0)) {
+            for (batch in listOf(0, 1, 2)) {
                 assertEquals(setOf(Path(0,4),Path(10,11)),
                     getIntersectionOverApprox(graph,setOf(0,10),setOf(4,11),batch,DefaultTerminalFormat,true))
             }
@@ -86,7 +86,7 @@ class TestComponentIntersection {
                 System.setProperty("cflidr.int.component-epochs", "false")
                 getIntersectionOverApprox(graph,setOf(0,1),setOf(2,3),0,DefaultTerminalFormat,false)
             } finally { System.setProperty("cflidr.int.component-epochs", "true") }
-            for (batch in listOf(0)) assertEquals(expected,
+            for (batch in listOf(0,1)) assertEquals(expected,
                 getIntersectionOverApprox(graph,setOf(0,1),setOf(2,3),batch,DefaultTerminalFormat,true),
                 "projection case $case/batch$batch")
             assertEquals(setOf(3),graph.getInputStartVertices())

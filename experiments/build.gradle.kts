@@ -8,7 +8,7 @@ repositories {
 }
 
 dependencies {
-    implementation("org.ucfs:solver:0.1.0-dev-8bec606c52da")
+    implementation("org.ucfs:solver:0.1.0-batching-065ee20c9da3")
     testImplementation(kotlin("test"))
 }
 

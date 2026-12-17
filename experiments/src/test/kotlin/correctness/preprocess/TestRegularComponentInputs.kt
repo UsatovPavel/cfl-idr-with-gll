@@ -41,10 +41,10 @@ class TestRegularComponentInputs {
             if(commonTagPair)assertNotEquals(expected,wrong)
         }
     }
-    @Test fun partialOverridesKeepOriginalSourcesAndSameVertexRule(){
+    @Test fun partialOverridesAndBatchesKeepOriginalSourcesAndSameVertexRule(){
         val input=Input(listOf(Arc(0,1,"normal",relation(0,1)),Arc(2,1,"normal",relation(1,0)),
             Arc(0,0,"normal",relation(0,1))))
-        for(batch in listOf(0)){
+        for(batch in listOf(0,1,2)){
             val expected=getRelationalIntersectionOverApprox(input,setOf(0,2),setOf(0,1),emptyList(),emptyList(),batch)
             val actual=getRelationalIntersectionOverApproxWithInputs(input,setOf(0,2),setOf(0,1),emptyList(),emptyList(),batch,
                 componentInputs=mapOf("alpha" to input))

@@ -28,7 +28,7 @@ class TestIntersectionApproximation {
     fun crossingInterleavingIsAcceptedByBothComponents() {
         val input = graph(Triple(0, "op--1", 1), Triple(1, "ob--1", 2),
             Triple(2, "cp--1", 3), Triple(3, "cb--1", 4))
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1, 2)) {
             assertEquals(setOf(Path(0, 4)), getIntersectionOverApprox(input, setOf(0), setOf(4), batch))
         }
     }
@@ -37,7 +37,7 @@ class TestIntersectionApproximation {
     fun mismatchedParenthesisIsRejected() {
         val input = graph(Triple(0, "op--1", 1), Triple(1, "ob--1", 2),
             Triple(2, "cp--2", 3), Triple(3, "cb--1", 4))
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1)) {
             assertEquals(emptySet(), getIntersectionOverApprox(input, setOf(0), setOf(4), batch))
         }
     }
@@ -48,7 +48,7 @@ class TestIntersectionApproximation {
         // Neither path is interleaved Dyck, but the intersection of the two reachability relations admits (0,4).
         val input = graph(Triple(0, "op--1", 1), Triple(1, "ob--2", 2), Triple(2, "cp--1", 4),
             Triple(0, "ob--3", 5), Triple(5, "op--4", 6), Triple(6, "cb--3", 4))
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1, 8)) {
             assertEquals(setOf(Path(0, 4)), getIntersectionOverApprox(input, setOf(0), setOf(4), batch))
         }
     }
@@ -74,7 +74,7 @@ class TestIntersectionApproximation {
         val input = graph(Triple(0, "normal", 1), Triple(2, "normal", 3))
         input.addStartVertex(2)
         val before = input.edges.mapValues { it.value.toList() }
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1, 8)) {
             assertEquals(setOf(Path(0, 1)), getIntersectionOverApprox(input, setOf(0), setOf(1, 3), batch))
             assertEquals(setOf(2), input.startVertices)
             assertEquals(before, input.edges)
@@ -90,7 +90,7 @@ class TestIntersectionApproximation {
             input.addEdge(middle, TerminalInputLabel(Term("normal")), target)
             input.addCallLoops(middle, false, BitSet().apply { set(site) })
         }
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1, 2)) {
             assertEquals(setOf(Path(0, 2), Path(3, 5)),
                 getIntersectionOverApprox(input, setOf(0, 3), setOf(2, 5), batch))
         }
@@ -103,7 +103,7 @@ class TestIntersectionApproximation {
         input.addEdge(0, TerminalInputLabel(Term("op--07")), 1)
         input.addEdge(1, TerminalInputLabel(Term("normal")), 2)
         input.addCallLoops(1, false, BitSet().apply { set(7) })
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1)) {
             assertEquals(setOf(Path(0, 2)), getIntersectionOverApprox(input, setOf(0), setOf(2), batch))
         }
     }
@@ -123,7 +123,7 @@ class TestIntersectionApproximation {
                 adjacency[from] ?: mutableListOf()
         }.apply { (0..2).forEach(::addVertex) }
         assertEquals(emptyMap(), input.edges)
-        for (batch in listOf(0)) {
+        for (batch in listOf(0, 1)) {
             assertEquals(setOf(Path(0, 2)), getIntersectionOverApprox(input, setOf(0), setOf(2), batch))
         }
     }
@@ -167,7 +167,7 @@ class TestIntersectionApproximation {
         input.addEdge(0, TerminalInputLabel(Term("op--07")), 1)
         input.addEdge(1, TerminalInputLabel(Term("normal")), 2)
         input.addCallLoops(1, false, BitSet().apply { set(7) })
-        for (reach in listOf(false, true)) for (batch in listOf(0)) {
+        for (reach in listOf(false, true)) for (batch in listOf(0, 1)) {
             assertEquals(setOf(Path(0, 2)), getIntersectionOverApprox(input, setOf(0), setOf(2),
                 batch, org.cfl_idr_with_gll.terminal.DefaultTerminalFormat, reach))
         }
@@ -188,7 +188,7 @@ class TestIntersectionApproximation {
             val expected = componentOracle(input, true).intersect(componentOracle(input, false))
                 .filter { it.first in sources && it.second in targets && it.first != it.second }
                 .map { Path(it.first, it.second) }.toSet()
-            for (reach in listOf(false, true)) for (batch in listOf(0)) {
+            for (reach in listOf(false, true)) for (batch in listOf(0, 1, 2, 8)) {
                 assertEquals(expected, getIntersectionOverApprox(input, sources, targets,
                     batch, org.cfl_idr_with_gll.terminal.DefaultTerminalFormat, reach),
                     "case=$case reach=$reach batch=$batch")
@@ -237,7 +237,7 @@ class TestIntersectionApproximation {
             val expected = componentOracle(input, calls = true).intersect(componentOracle(input, calls = false))
                 .filter { it.first in sources && it.second in targets && it.first != it.second }
                 .map { Path(it.first, it.second) }.toSet()
-            for (batch in listOf(0)) {
+            for (batch in listOf(0, 1, 2, 8)) {
                 assertEquals(expected, getIntersectionOverApprox(input, sources, targets, batch), "case=$case batch=$batch")
             }
         }
