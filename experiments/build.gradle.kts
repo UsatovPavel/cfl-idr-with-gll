@@ -8,7 +8,7 @@ repositories {
 }
 
 dependencies {
-    implementation("org.ucfs:solver:0.1.0-dev-8bec606c52da")
+    implementation("org.ucfs:solver:0.1.0-flare-nobatch-77b5695c95a4")
     testImplementation(kotlin("test"))
 }
 
@@ -21,6 +21,7 @@ kotlin {
             "org/cfl_idr_with_gll/grammar/BetaGrammars.kt",
             "org/cfl_idr_with_gll/grammar/GrammarUtils.kt",
             "org/cfl_idr_with_gll/models/**", "org/cfl_idr_with_gll/terminal/**",
+            "org/cfl_idr_with_gll/FlareIntersectionApproximation.kt",
             "org/cfl_idr_with_gll/IntersectionApproximation.kt",
             "org/cfl_idr_with_gll/RelationalIntersectionApproximation.kt",
             "org/cfl_idr_with_gll/grammar/regular/AdjacentDyckAutomaton.kt")
