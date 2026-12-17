@@ -22,7 +22,8 @@ kotlin {
             "org/cfl_idr_with_gll/grammar/GrammarUtils.kt",
             "org/cfl_idr_with_gll/models/**", "org/cfl_idr_with_gll/terminal/**",
             "org/cfl_idr_with_gll/IntersectionApproximation.kt",
-            "org/cfl_idr_with_gll/RelationalIntersectionApproximation.kt")
+            "org/cfl_idr_with_gll/RelationalIntersectionApproximation.kt",
+            "org/cfl_idr_with_gll/grammar/regular/AdjacentDyckAutomaton.kt")
     }
 }
 

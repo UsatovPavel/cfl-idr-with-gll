@@ -1,7 +1,7 @@
-# Preserve domain pairs across INT projections
+# Filter the two INT inputs independently
 
 This experiment uses the CFL-IDR code from `de9783ecd850108d1f9c29a1f8fab413e93edfae`.
-Compare the change against `feature/gll-component-int`. The production CLI and its Gradle build are unchanged.
+Compare the change against `feature/gll-relational-int`. The production CLI and its Gradle build are unchanged.
 
 The experimental source set requires the research build of UCFS at `8bec606c52da`.
 Use JDK 21 and point `ucfsRepo` at a Maven repository containing
