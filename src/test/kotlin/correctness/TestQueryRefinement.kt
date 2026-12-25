@@ -3,6 +3,7 @@ package correctness
 import org.cfl_idr_with_gll.QueryPhaseStats
 import org.cfl_idr_with_gll.getQueryMROverApproxStreaming
 import org.cfl_idr_with_gll.getQueryMRWithInitialReturns
+import org.cfl_idr_with_gll.getQueryMRWithPartialCalls
 import org.cfl_idr_with_gll.models.Path
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
@@ -116,5 +117,34 @@ class TestQueryRefinement {
 		val result = getQueryMRWithInitialReturns(graph, setOf(0, 1), setOf(4))
 		assertEquals(setOf(Path(1, 4)), result)
 		assertTrue(getQueryMROverApproxStreaming(graph, setOf(0, 1), setOf(4)).isEmpty())
+	}
+
+	@Test
+	fun `partial calls allow pending opens but cannot bypass a mismatched return`() {
+		fun accepted(vararg labels: String): Boolean {
+			val graph = InputGraph<Int, TerminalInputLabel>()
+			labels.forEachIndexed { i, label -> graph.edge(i, label, i + 1) }
+			return Path(0, labels.size) in getQueryMRWithPartialCalls(graph, setOf(0), setOf(labels.size))
+		}
+		assertTrue(accepted("op--7"))
+		assertTrue(accepted("cp--7", "op--9", "cp--9", "op--1", "op--1"))
+		assertTrue(accepted("op--1", "op--2", "cp--2", "normal"))
+		assertTrue(accepted("ob--3", "cp--7", "op--8", "cb--3"))
+		assertTrue(!accepted("op--1", "cp--2"))
+		assertTrue(!accepted("op--1", "cp--2", "op--2", "cp--1"))
+		assertTrue(!accepted("ob--1", "op--2", "cb--3"))
+		assertTrue(!accepted("ob--1", "ob--2", "op--2", "cb--1", "cb--2"))
+		assertTrue(!accepted("op--7", "ob--3"))
+		assertTrue(!accepts("op--7"))
+	}
+
+	@Test
+	fun `targets inside callees do not reset later paths`() {
+		val graph = CallLoopInputGraph()
+		graph.edge(0, "op--1", 1)
+		graph.edge(1, "cp--2", 2)
+		graph.edge(1, "cp--1", 3)
+		val paths = getQueryMRWithPartialCalls(graph, setOf(0, 1), setOf(1, 2, 3))
+		assertEquals(setOf(Path(0, 1), Path(0, 3), Path(1, 2), Path(1, 3)), paths)
 	}
 }

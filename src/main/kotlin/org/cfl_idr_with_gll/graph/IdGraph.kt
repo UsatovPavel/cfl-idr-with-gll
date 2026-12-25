@@ -1,5 +1,6 @@
 package org.cfl_idr_with_gll.graph
 
+import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.ucfs.input.ILabel
@@ -25,12 +26,12 @@ fun <V, L : ILabel> parseDyckComponent(
 	graph: InputGraph<V, L>,
 	terminalFormat: ITerminalFormat = DefaultTerminalFormat
 ): Triple<List<String>, List<String>, InputGraph<V, L>> =
-	parseDyckComponent(graph, terminalFormat, initialReturns = false)
+	parseDyckComponent(graph, terminalFormat, CallBoundary.BALANCED)
 
 internal fun <V, L : ILabel> parseDyckComponent(
 	graph: InputGraph<V, L>,
 	terminalFormat: ITerminalFormat,
-	initialReturns: Boolean
+	boundary: CallBoundary
 ): Triple<List<String>, List<String>, InputGraph<V, L>> {
 	val processedLabels = HashSet<String>()
 	val parIds = mutableListOf<String>()
@@ -38,10 +39,10 @@ internal fun <V, L : ILabel> parseDyckComponent(
 
 	fun record(label: String) {
 		if (label.isEmpty() || label == "normal" || !processedLabels.add(label)) return
-		// In the initial-return language a close can stand alone. Record its mate
-		// in the alphabet only, never as an edge or a self-loop in the graph.
-		if (initialReturns && terminalFormat.getType(label) == BracketType.Parentheses &&
-			terminalFormat.isOpen(label) == false
+		// Supply the mate only in the alphabet. No graph edges are synthesized.
+		if (terminalFormat.getType(label) == BracketType.Parentheses &&
+			(boundary == CallBoundary.PARTIAL ||
+				boundary == CallBoundary.INITIAL_RETURNS && terminalFormat.isOpen(label) == false)
 		) {
 			processedLabels.add(terminalFormat.matchingLabel(label))
 		}
