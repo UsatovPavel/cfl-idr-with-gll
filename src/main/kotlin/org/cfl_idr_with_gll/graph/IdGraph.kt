@@ -24,6 +24,13 @@ import java.util.BitSet
 fun <V, L : ILabel> parseDyckComponent(
 	graph: InputGraph<V, L>,
 	terminalFormat: ITerminalFormat = DefaultTerminalFormat
+): Triple<List<String>, List<String>, InputGraph<V, L>> =
+	parseDyckComponent(graph, terminalFormat, initialReturns = false)
+
+internal fun <V, L : ILabel> parseDyckComponent(
+	graph: InputGraph<V, L>,
+	terminalFormat: ITerminalFormat,
+	initialReturns: Boolean
 ): Triple<List<String>, List<String>, InputGraph<V, L>> {
 	val processedLabels = HashSet<String>()
 	val parIds = mutableListOf<String>()
@@ -31,6 +38,13 @@ fun <V, L : ILabel> parseDyckComponent(
 
 	fun record(label: String) {
 		if (label.isEmpty() || label == "normal" || !processedLabels.add(label)) return
+		// In the initial-return language a close can stand alone. Record its mate
+		// in the alphabet only, never as an edge or a self-loop in the graph.
+		if (initialReturns && terminalFormat.getType(label) == BracketType.Parentheses &&
+			terminalFormat.isOpen(label) == false
+		) {
+			processedLabels.add(terminalFormat.matchingLabel(label))
+		}
 		if (terminalFormat.matchingLabel(label) in processedLabels) {
 			when (terminalFormat.getType(label)) {
 				BracketType.Parentheses -> parIds.add(terminalFormat.extractId(label))

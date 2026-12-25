@@ -77,7 +77,8 @@ internal fun dyckAlphaGrammarKParity(
 	terminalFormat: ITerminalFormat,
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
-	k: Int
+	k: Int,
+	initialReturns: Boolean = false
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -167,8 +168,28 @@ internal fun dyckAlphaGrammarKParity(
 				}
 			}
 
-			// The starting rule S must lead to a fully balanced state (mask 0)
-			S /= Smap.getValue(0)
+			if (initialReturns && parenthesesIds.isNotEmpty()) {
+				// P = D (return D)*. Only D can occur inside an actual call, so
+				// an unmatched return cannot pop a different pending call.
+				// Field parity is the XOR of all the balanced segments.
+				val ret = Nt().also { initNtReflectively(grammar, it, "Return") }
+				ret /= parenthesesIds.map<String, Regexp> {
+					Term(terminalFormat.generateLabel(BracketType.Parentheses, it, false))
+				}.reduce { a, b -> a or b }
+				val partial = List(numStates) { mask ->
+					Nt().also { initNtReflectively(grammar, it, "P$mask") }
+				}
+				for (mask in partial.indices) {
+					var rule: Regexp = Smap.getValue(mask)
+					for (prefix in partial.indices) {
+						rule = rule or (Smap.getValue(prefix) * ret * partial[mask xor prefix])
+					}
+					partial[mask] /= rule
+				}
+				S /= partial[0]
+			} else {
+				S /= Smap.getValue(0)
+			}
 		}
 	}
 }

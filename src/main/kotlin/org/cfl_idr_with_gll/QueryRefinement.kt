@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.grammar.dyckAlphaGrammarKParity
+import org.cfl_idr_with_gll.grammar.dyckBetaGrammar
 import org.cfl_idr_with_gll.grammar.dyckBetaGrammarKParity
 import org.cfl_idr_with_gll.graph.parseDyckComponent
 import org.cfl_idr_with_gll.models.Path
@@ -36,6 +37,28 @@ fun getQueryMROverApproxStreaming(
 	sources: Set<Int>,
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>? = null
+): Set<Path<Int>> = refineQueries(graph, sources, targets, onPhase, initialReturns = false)
+
+/**
+ * Query variant for object sources with an unknown incoming call stack.
+ * Unmatched returns may precede or separate balanced fragments. Pending calls
+ * must still be closed, e.g. by explicit END loops. Field matching is unchanged.
+ * This assumes unrestricted incoming contexts, not arbitrary per-source masks.
+ */
+@JvmOverloads
+fun getQueryMRWithInitialReturns(
+	graph: InputGraph<Int, TerminalInputLabel>,
+	sources: Set<Int>,
+	targets: Set<Int>,
+	onPhase: Consumer<QueryPhaseStats>? = null
+): Set<Path<Int>> = refineQueries(graph, sources, targets, onPhase, initialReturns = true)
+
+private fun refineQueries(
+	graph: QueryGraph,
+	sources: Set<Int>,
+	targets: Set<Int>,
+	onPhase: Consumer<QueryPhaseStats>?,
+	initialReturns: Boolean
 ): Set<Path<Int>> {
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
@@ -43,9 +66,9 @@ fun getQueryMROverApproxStreaming(
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = parseQueryPhase(current, sources, targets, true, onPhase)
+		val alpha = parseQueryPhase(current, sources, targets, true, initialReturns, onPhase)
 		if (alpha.paths.isEmpty()) return emptySet()
-		val beta = parseQueryPhase(alpha.graph, sources, targets, false, onPhase)
+		val beta = parseQueryPhase(alpha.graph, sources, targets, false, initialReturns, onPhase)
 		if (beta.paths.isEmpty()) return emptySet()
 		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
@@ -60,16 +83,21 @@ private fun parseQueryPhase(
 	sources: Set<Int>,
 	targets: Set<Int>,
 	alpha: Boolean,
+	initialReturns: Boolean,
 	onPhase: Consumer<QueryPhaseStats>?
 ): QuerySummary {
-	val (calls, fields, graph) = parseDyckComponent(input)
+	val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, initialReturns)
 	val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 	if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 		return QuerySummary(emptySet(), InputGraph())
 	}
 	starts.forEach(graph::addStartVertex)
 	val grammar = if (alpha) {
-		dyckAlphaGrammarKParity(DefaultTerminalFormat, calls, fields, 1)
+		dyckAlphaGrammarKParity(DefaultTerminalFormat, calls, fields, 1, initialReturns)
+	} else if (initialReturns) {
+		// The omitted prefix of opens may have either parity. Requiring even
+		// parity of the visible calls would reject a single valid return.
+		dyckBetaGrammar(DefaultTerminalFormat, calls, fields)
 	} else {
 		dyckBetaGrammarKParity(DefaultTerminalFormat, calls, fields, 1)
 	}
